@@ -1,109 +1,112 @@
-import pandas as pd
-import matplotlib.pyplot as plt
+from vanguard import vanguards
+from strategists import strategists
+from duelists import duelists
+
+from tables import (
+    create_role_comparison_table,
+    display_role_comparison,
+)
+
+from charts import plot_role_comparison
 
 
-def load_and_clean_data(file_path: str) -> pd.DataFrame:
-    df = pd.read_csv(file_path)
+MINIMUM_HOURS = 3
 
-    integer_cols = [
-        "Matches Played",
-        "Wins",
-        "KOs",
-        "Assists",
-        "Final Hits",
-        "Damage",
-        "Healing",
-        "Damage Blocked",
-    ]
+# True displays everyone, including heroes under 3 hours.
+# False uses the 3-hour minimum for the ranking.
+COMPARE_ALL_HEROES = True
 
-    # Hours must remain a decimal
-    df["Hours"] = pd.to_numeric(
-        df["Hours"].astype(str).str.replace(",", "", regex=False),
-        errors="coerce",
+
+ROLE_CONFIGURATIONS = [
+    {
+        "role_name": "Vanguards",
+        "role_df": vanguards,
+        "metrics": [
+            "Damage Blocked Per 10",
+            "KOs Per 10",
+            "Damage Per 10",
+        ],
+        "chart_file": "vanguard_comparison.png",
+    },
+    {
+        "role_name": "Strategists",
+        "role_df": strategists,
+        "metrics": [
+            "Healing Per 10",
+            "Assists Per 10",
+            "Final Hits Per 10",
+        ],
+        "chart_file": "strategist_comparison.png",
+    },
+    {
+        "role_name": "Duelists",
+        "role_df": duelists,
+        "metrics": [
+            "Damage Per 10",
+            "Final Hits Per 10",
+            "KOs Per 10",
+        ],
+        "chart_file": "duelist_comparison.png",
+    },
+]
+
+
+def analyze_role(
+    role_name,
+    role_df,
+    metrics,
+    chart_file,
+    minimum_hours,
+):
+    comparison_table = create_role_comparison_table(
+        role_df=role_df,
+        metrics=metrics,
+        minimum_hours=minimum_hours,
     )
 
-    # Clean whole-number statistics
-    for col in integer_cols:
-        df[col] = (
-            df[col]
-            .astype(str)
-            .str.replace(",", "", regex=False)
-            .str.replace("%", "", regex=False)
+    display_role_comparison(
+        title=f"{role_name.upper()} OVERALL COMPARISON",
+        comparison_df=comparison_table,
+        metrics=metrics,
+    )
+
+    plot_role_comparison(
+        comparison_df=comparison_table,
+        role_name=role_name,
+        metrics=metrics,
+        file_name=chart_file,
+    )
+
+
+def main():
+    print("\nMARVEL RIVALS HERO ANALYSIS")
+
+    if COMPARE_ALL_HEROES:
+        minimum_hours = None
+        print("Comparison Mode: All Heroes")
+    else:
+        minimum_hours = MINIMUM_HOURS
+        print(
+            f"Comparison Mode: Minimum "
+            f"{MINIMUM_HOURS} Hours"
         )
 
-        df[col] = pd.to_numeric(
-            df[col],
-            errors="coerce",
-        ).round().astype("Int64")
-
-    # Accuracy may contain percentage signs
-    df["Accuracy"] = (
-        df["Accuracy"]
-        .astype(str)
-        .str.replace("%", "", regex=False)
-    )
-
-    df["Accuracy"] = pd.to_numeric(
-        df["Accuracy"],
-        errors="coerce",
-    )
-
-    return df
-
-
-def get_win_percentage(df: pd.DataFrame, character: str):
-    row = df[df["Character"] == character]
-
-    if row.empty:
-        return "Character not found"
-
-    wins = row["Wins"].iloc[0]
-    matches = row["Matches Played"].iloc[0]
-
-    if pd.isna(matches) or matches == 0:
-        return 0.0
-
-    return round((wins / matches) * 100, 2)
-
-
-def calculate_vanguard_stats(df: pd.DataFrame) -> pd.DataFrame:
-    vanguards = df[df["Class"] == "Vanguard"].copy()
-
-    total_minutes = vanguards["Hours"] * 60
-
-    vanguards["Damage Per 10"] = (
-        vanguards["Damage"] / total_minutes
-    ) * 10
-
-    vanguards["KOs Per 10"] = (
-        vanguards["KOs"] / total_minutes
-    ) * 10
-
-    vanguards["Damage Per 10"] = vanguards["Damage Per 10"].round(2)
-    vanguards["KOs Per 10"] = vanguards["KOs Per 10"].round(2)
-
-    return vanguards
-
-
-def main() -> None:
-    df = load_and_clean_data("Marvel Rivals Stats.csv")
-
-    print(df.columns)
-
-    vanguards = calculate_vanguard_stats(df)
-
     print(
-        vanguards[
-            [
-                "Character",
-                "Hours",
-                "Damage",
-                "KOs",
-                "Damage Per 10",
-                "KOs Per 10",
-            ]
-        ].to_string(index=False)
+        "Each role score uses three "
+        "equally weighted metrics."
     )
+
+    for configuration in ROLE_CONFIGURATIONS:
+        analyze_role(
+            role_name=configuration["role_name"],
+            role_df=configuration["role_df"],
+            metrics=configuration["metrics"],
+            chart_file=configuration["chart_file"],
+            minimum_hours=minimum_hours,
+        )
+
+    print("\nAnalysis complete.")
+    print("Charts saved in charts_output.")
 
 
 if __name__ == "__main__":

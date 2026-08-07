@@ -3,6 +3,7 @@ from calculations import (
     damage_per_10,
     kos_per_10,
     assists_per_10,
+    final_hits_per_10,
     wins_percentage,
 )
 
@@ -11,6 +12,10 @@ duelists = df[df["Class"] == "Duelist"].copy()
 
 duelists["Damage Per 10"] = damage_per_10(
     duelists["Damage"],
+    duelists["Hours"],
+)
+duelists["Final Hits Per 10"] = final_hits_per_10(
+    duelists["Final Hits"],
     duelists["Hours"],
 )
 

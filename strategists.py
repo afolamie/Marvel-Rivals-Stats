@@ -4,6 +4,7 @@ from calculations import (
     kos_per_10,
     healing_per_10,
     assists_per_10,
+    final_hits_per_10,
     wins_percentage,
 )
 
@@ -12,6 +13,10 @@ strategists = df[df["Class"] == "Strategist"].copy()
 
 strategists["Damage Per 10"] = damage_per_10(
     strategists["Damage"],
+    strategists["Hours"],
+)
+strategists["Final Hits Per 10"] = final_hits_per_10(
+    strategists["Final Hits"],
     strategists["Hours"],
 )
 
